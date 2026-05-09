@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Event Check-In</title>
+
+  <style>
+    body{
+      font-family: Arial;
+      background:#f4f4f4;
+      padding:30px;
+      direction: rtl;
+    }
+
+    .container{
+      max-width:700px;
+      margin:auto;
+      background:white;
+      padding:20px;
+      border-radius:15px;
+      box-shadow:0 0 10px rgba(0,0,0,0.1);
+    }
+
+    h1{
+      text-align:center;
+    }
+
+    input{
+      width:100%;
+      padding:12px;
+      margin-bottom:15px;
+      border-radius:10px;
+      border:1px solid #ccc;
+      font-size:16px;
+    }
+
+    .guest{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      background:#fafafa;
+      padding:12px;
+      margin-bottom:10px;
+      border-radius:10px;
+    }
+
+    button{
+      padding:8px 12px;
+      border:none;
+      border-radius:8px;
+      cursor:pointer;
+      color:white;
+      margin-left:5px;
+    }
+
+    .check{
+      background:#222;
+    }
+
+    .checked{
+      background:green;
+    }
+
+    .remove{
+      background:red;
+    }
+
+    .counter{
+      margin-bottom:15px;
+      font-size:18px;
+      font-weight:bold;
+    }
+
+    .export{
+      width:100%;
+      background:#0077ff;
+      margin-bottom:15px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Guest Check-In</h1>
+
+  <div class="counter">
+    عدد الحضور: <span id="count">0</span>
+  </div>
+
+  <button class="export" onclick="exportExcel()">تصدير Excel</button>
+
+  <input type="text" id="search" placeholder="ابحث عن اسم الضيف">
+
+  <div id="guestList"></div>
+
+</div>
+
+<script>
+
+const guests = [
+
+  // السبونسرز
+  "Good Day",
+  "لام سويتس - سلسبيل درباس",
+  "ZUMOT group",
+  "VIBER",
+  "Cap",
+  "مطعم هاشم",
+
+  // جامعة الحصن
+  "IEEE AL-Huson University College Student Branch",
+  "IEEE Al-Huson Branch WIE",
+
+  // جامعة جدارا
+  "IEEE Jadara University",
+  "IEEE COMPUTER SOCIETY JADARA UNIVERSITY",
+  "The IEEE Woman IN",
+  "JADARA UNIVERSITY IEEE WIE",
+  "STUDENT CHAPTER",
+  "IEEE CIS JADARA",
+  "IEEE RAS JADARA",
+
+  // جامعة اليرموك
+  "IEEE AESS",
+
+  // جامعة التكنو
+  "IEEE COMPUTER SOCIETY JUST",
+
+  // الشركات والمبادرات
+  "ZAKA JORDAN CHAPTER",
+  "PIONEERS Training Center",
+  "مبادرة اثر",
+  "ITA | ACADEMY",
+  "NEXTGEN TECH TEAM",
+  "FLASHA",
+
+  // ممثلين وتغطية
+  "Ai EXPO - عبد الرحمن بني عيسى",
+  "حمزة الحاج",
+  "ريتاح درباس",
+  "كرم المغربي"
+
+];
+
+let checkedGuests = JSON.parse(localStorage.getItem("checkedGuests")) || [];
+
+const guestList = document.getElementById("guestList");
+const count = document.getElementById("count");
+
+function save(){
+  localStorage.setItem("checkedGuests", JSON.stringify(checkedGuests));
+}
+
+function renderGuests(list){
+
+  guestList.innerHTML = "";
+
+  list.forEach(name => {
+
+    const div = document.createElement("div");
+    div.className = "guest";
+
+    const isChecked = checkedGuests.includes(name);
+
+    div.innerHTML = `
+      <span>${name}</span>
+      <div>
+        <button class="${isChecked ? 'checked' : 'check'}">
+          ${isChecked ? 'حاضر' : 'حضر'}
+        </button>
+        <button class="remove">إلغاء</button>
+      </div>
+    `;
+
+    const checkBtn = div.querySelector(".check, .checked");
+    const removeBtn = div.querySelector(".remove");
+
+    // تسجيل حضور
+    checkBtn.addEventListener("click", () => {
+      if(!checkedGuests.includes(name)){
+        checkedGuests.push(name);
+        save();
+        renderGuests(list);
+      }
+    });
+
+    // إلغاء حضور
+    removeBtn.addEventListener("click", () => {
+      checkedGuests = checkedGuests.filter(n => n !== name);
+      save();
+      renderGuests(list);
+    });
+
+    guestList.appendChild(div);
+
+  });
+
+  count.innerText = checkedGuests.length;
+}
+
+renderGuests(guests);
+
+// بحث
+document.getElementById("search").addEventListener("input", function(){
+  const value = this.value.toLowerCase();
+
+  const filtered = guests.filter(name =>
+    name.toLowerCase().includes(value)
+  );
+
+  renderGuests(filtered);
+});
+
+// تصدير Excel (CSV)
+function exportExcel(){
+
+  let data = "Name,Status\n";
+
+  guests.forEach(name => {
+    const status = checkedGuests.includes(name) ? "Present" : "Absent";
+    data += `${name},${status}\n`;
+  });
+
+  const blob = new Blob([data], { type: "text/csv" });
+  const url = window.URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "attendance.csv";
+  a.click();
+
+  window.URL.revokeObjectURL(url);
+}
+
+</script>
+
+</body>
+</html>
